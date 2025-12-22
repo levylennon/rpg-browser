@@ -3,9 +3,9 @@
 import React from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
 import { useInventory } from '@/hooks/useInventory';
-import { CharacterStats } from '@/components/game/CharacterStats';
-import { Card } from '@/components/ui/Card';
-import { ProgressBar } from '@/components/ui/ProgressBar';
+import { CharacterStats } from '@/components/layouts/CharacterStats';
+import { Card } from '@/components/layouts/Card';
+import { ProgressBar } from '@/components/layouts/ProgressBar';
 import { formatNumber } from '@/lib/utils';
 
 export default function Dashboard() {

@@ -3,9 +3,9 @@
 import React from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
 import { professions } from '@/data/professions';
-import { Card } from '@/components/ui/Card';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Badge } from '@/components/ui/Badge';
+import { Card } from '@/components/layouts/Card';
+import { ProgressBar } from '@/components/layouts/ProgressBar';
+import { Badge } from '@/components/layouts/Badge';
 
 export default function ProfessionsPage() {
   const { character } = useCharacter();

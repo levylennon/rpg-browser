@@ -1,126 +1,76 @@
-# RPG Browser
+# RPG Browser Game
 
-Um jogo de navegador estilo RPG inspirado em Dofus, The Crims e Tribal Wars.
+Jogo RPG desenvolvido com Next.js, TypeScript e MongoDB.
 
-## 🎮 Características
+## Configuração
 
-- **Sistema de Personagem**: Níveis, experiência, atributos e classes
-- **Sistema de Equipamentos**: Armas, armaduras e acessórios com atributos
-- **Sistema de Inventário**: Gerenciamento de itens com stack e slots limitados
-- **Sistema de Profissões**: 6 profissões diferentes (Alquimista, Ferreiro, Joalheiro, Alfaiate, Carpinteiro, Fazendeiro)
-- **Sistema de Craft**: Criação de itens usando receitas e ingredientes
-- **Sistema de Combate**: Batalhas por turnos contra inimigos
-- **Persistência Local**: Dados salvos no localStorage do navegador
+### 1. Instalar dependências
 
-## 🏗️ Estrutura do Projeto
-
-```
-my-app/
-├── app/                    # Páginas Next.js (App Router)
-│   ├── page.tsx           # Dashboard
-│   ├── inventory/         # Página de Inventário
-│   ├── equipment/         # Página de Equipamentos
-│   ├── professions/       # Página de Profissões
-│   ├── craft/             # Página de Craft
-│   └── combat/            # Página de Combate
-├── components/
-│   ├── ui/                # Componentes base reutilizáveis
-│   │   ├── Button.tsx
-│   │   ├── Card.tsx
-│   │   ├── Modal.tsx
-│   │   ├── ProgressBar.tsx
-│   │   └── Badge.tsx
-│   ├── game/              # Componentes específicos do jogo
-│   │   ├── CharacterStats.tsx
-│   │   └── ItemCard.tsx
-│   └── layout/            # Componentes de layout
-│       └── Navigation.tsx
-├── data/                  # Dados mockados
-│   ├── items.ts           # Itens do jogo
-│   ├── professions.ts    # Profissões
-│   ├── recipes.ts         # Receitas de craft
-│   ├── enemies.ts         # Inimigos
-│   └── initialCharacter.ts # Personagem inicial
-├── hooks/                 # Custom hooks
-│   ├── useCharacter.ts   # Gerenciamento de personagem
-│   └── useInventory.ts   # Gerenciamento de inventário
-├── lib/                   # Utilitários
-│   └── utils.ts          # Funções auxiliares
-└── types/                 # Tipos TypeScript
-    └── index.ts          # Definições de tipos
-```
-
-## 🚀 Como Executar
-
-1. Instale as dependências:
 ```bash
 npm install
+# ou
+pnpm install
 ```
 
-2. Execute o servidor de desenvolvimento:
+### 2. Configurar MongoDB
+
+Crie um arquivo `.env.local` na raiz do projeto com:
+
+```env
+MONGODB_URI=mongodb://localhost:27017/rpg-browser
+```
+
+Ou para MongoDB Atlas:
+```env
+MONGODB_URI=mongodb+srv://usuario:senha@cluster.mongodb.net/rpg-browser
+```
+
+### 3. Popular banco de dados (opcional)
+
+Execute o script de seed para popular o banco com dados iniciais:
+
+```bash
+npx ts-node scripts/seed.ts
+```
+
+### 4. Executar o projeto
+
 ```bash
 npm run dev
 ```
 
-3. Abra [http://localhost:3000](http://localhost:3000) no navegador
+Acesse [http://localhost:3000](http://localhost:3000)
 
-## 📦 Tecnologias Utilizadas
+## Estrutura do Projeto
 
-- **Next.js 16** - Framework React
-- **React 19** - Biblioteca UI
-- **TypeScript** - Tipagem estática
-- **Tailwind CSS 4** - Estilização
-- **LocalStorage** - Persistência de dados
+- `/app` - Páginas Next.js
+- `/components` - Componentes React organizados por funcionalidade
+- `/data` - Dados mockados padrão
+- `/hooks` - Custom hooks
+- `/lib` - Utilitários e configurações
+- `/models` - Modelos Mongoose
+- `/types` - Definições TypeScript
+- `/app/api` - API Routes (Next.js)
 
-## 🎯 Funcionalidades Principais
+## Funcionalidades
 
-### Dashboard
-- Visualização de informações do personagem
-- Barras de progresso (Vida, Energia, Experiência)
-- Estatísticas resumidas
-- Resumo do inventário
+- ✅ Sistema de personagem com stats, equipamentos e profissões
+- ✅ Sistema de inventário
+- ✅ Sistema de combate
+- ✅ Sistema de craft
+- ✅ Mercado global
+- ✅ Ferramentas administrativas (Tools)
+- ✅ Persistência no localStorage (dados do jogador)
+- ✅ Integração com MongoDB (dados mockados)
+- ✅ Campo de imagem para itens e monstros
 
-### Inventário
-- Visualização de todos os itens
-- Equipar/Desequipar itens
-- Usar consumíveis (poções)
-- Gerenciamento de quantidade
+## Páginas
 
-### Equipamentos
-- Visualização de slots de equipamento
-- Equipar/Desequipar itens
-- Comparação de atributos base vs totais
-
-### Profissões
-- Visualização de todas as profissões
-- Níveis e experiência de cada profissão
-- Barras de progresso
-
-### Craft
-- Seleção de profissão
-- Visualização de receitas disponíveis
-- Verificação de ingredientes
-- Criação de itens com tempo de craft
-
-### Combate
-- Seleção de inimigos
-- Sistema de batalha por turnos
-- Cálculo de dano e críticos
-- Recompensas (experiência, loot)
-
-## 📝 Notas de Desenvolvimento
-
-- Todos os dados são mockados (sem banco de dados)
-- Dados são salvos no localStorage do navegador
-- Componentes são reutilizáveis e bem separados
-- Foco em performance e código limpo
-- TypeScript para type safety
-
-## 🔮 Próximas Melhorias
-
-- Sistema de quests
-- Sistema de loja
-- Mais itens e receitas
-- Sistema de guildas
-- Gráficos e animações
-- Sistema de achievements
+- `/` - Dashboard
+- `/inventory` - Inventário
+- `/equipment` - Equipamentos
+- `/professions` - Profissões
+- `/craft` - Craft
+- `/combat` - Combate
+- `/market` - Mercado
+- `/tools` - Ferramentas Administrativas

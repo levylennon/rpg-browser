@@ -55,6 +55,20 @@ export interface Item {
   image?: string;
   stackable: boolean;
   maxStack?: number;
+  recipe?: {
+    recipeId: string;
+    quantity: number;
+  };
+}
+
+export interface Resource {
+  id: string;
+  name: string;
+  description: string;
+  image?: string;
+  level: number;
+  sellPrice: number;
+  buyPrice: number;
 }
 
 export type ItemType = 
@@ -85,7 +99,7 @@ export interface Inventory {
 export type ProfessionType = 'alchemist' | 'blacksmith' | 'jeweler' | 'tailor' | 'carpenter' | 'farmer';
 
 export interface Profession {
-  id: ProfessionType;
+  _id: string;
   name: string;
   description: string;
   icon?: string;
@@ -96,7 +110,7 @@ export interface CraftRecipe {
   name: string;
   profession: ProfessionType;
   professionLevel: number;
-  resultItem: Item;
+  resultItemId: string; // ID do item resultante
   ingredients: CraftIngredient[];
   experience: number;
   time: number; // em segundos

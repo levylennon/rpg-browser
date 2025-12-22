@@ -3,22 +3,35 @@
 import React, { useState } from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
 import { useInventory } from '@/hooks/useInventory';
-import { mockEnemies } from '@/data/enemies';
-import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Badge } from '@/components/ui/Badge';
+import { initEnemiesCache } from '@/data/enemies';
+import { Card } from '@/components/layouts/Card';
+import { Button } from '@/components/layouts/Button';
+import { Fighter } from '@/components/fight/Fighter';
+import { Monster } from '@/components/fight/Monster';
+import { BattleLog } from '@/components/fight/BattleLog';
 import { Battle, Enemy } from '@/types';
 import { calculateDamage, calculateCriticalChance, applyCriticalDamage } from '@/lib/utils';
-import { getItemById } from '@/data/items';
+import { getItemByIdAsync, initItemsCache } from '@/data/items';
 
 export default function CombatPage() {
-  const { character, getTotalStats, takeDamage, heal, addExperience } = useCharacter();
+  const { character, getTotalStats, takeDamage, heal, addExperience, addGold } = useCharacter();
   const { addItem } = useInventory();
   const [battle, setBattle] = useState<Battle | null>(null);
   const [battleLog, setBattleLog] = useState<string[]>([]);
+  const [enemies, setEnemies] = useState<Enemy[]>([]);
 
   const playerStats = getTotalStats();
+
+  // Carregar monstros e itens da API
+  React.useEffect(() => {
+    initEnemiesCache().then((enemies) => {
+      setEnemies(enemies);
+    }).catch(() => {
+      // Se falhar, usar dados padrão
+      setEnemies([]);
+    });
+    initItemsCache();
+  }, []);
 
   const startBattle = (enemy: Enemy) => {
     const newBattle: Battle = {
@@ -33,7 +46,7 @@ export default function CombatPage() {
     setBattleLog([`Batalha iniciada contra ${enemy.name}!`]);
   };
 
-  const playerAttack = () => {
+  const playerAttack = async () => {
     if (!battle || battle.status !== 'active' || battle.turn !== 'player') return;
 
     const criticalChance = calculateCriticalChance(playerStats);
@@ -54,17 +67,28 @@ export default function CombatPage() {
       const expReward = battle.enemy.rewards.experience;
       
       addExperience(expReward);
+      addGold(goldReward);
       
       // Loot
-      battle.enemy.rewards.loot?.forEach(loot => {
-        if (Math.random() < loot.chance) {
-          const item = getItemById(loot.itemId);
-          if (item) {
-            addItem(item, 1);
-            setBattleLog(prev => [...prev, `Você ganhou: ${item.name}!`]);
+      if (battle.enemy.rewards.loot) {
+        const lootPromises = battle.enemy.rewards.loot.map(async (loot) => {
+          if (Math.random() < loot.chance) {
+            const item = await getItemByIdAsync(loot.itemId);
+            if (item) {
+              addItem(item, 1);
+              return item.name;
+            }
           }
-        }
-      });
+          return null;
+        });
+        
+        const lootResults = await Promise.all(lootPromises);
+        lootResults.forEach((itemName) => {
+          if (itemName) {
+            setBattleLog(prev => [...prev, `Você ganhou: ${itemName}!`]);
+          }
+        });
+      }
 
       setBattleLog(prev => [
         ...prev,
@@ -135,28 +159,74 @@ export default function CombatPage() {
       {!battle ? (
         <Card title="Selecione um Inimigo">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {mockEnemies.map((enemy) => (
+            {enemies.map((enemy) => (
               <div
                 key={enemy.id}
-                className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow"
+                className="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:shadow-lg hover:border-gray-600 transition-all cursor-pointer"
+                onClick={() => !(character.health <= 0) && startBattle(enemy)}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-semibold text-gray-900 dark:text-white">{enemy.name}</h3>
-                  <Badge variant="danger">Nv. {enemy.level}</Badge>
+                {/* Área da Imagem */}
+                <div className="w-full h-48 bg-black flex items-center justify-center relative">
+                  {enemy.image ? (
+                    <img 
+                      src={enemy.image}
+                      alt={enemy.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                        (e.target as HTMLImageElement).parentElement!.classList.add('bg-black');
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-black flex items-center justify-center">
+                      <span className="text-gray-600 text-4xl">👾</span>
+                    </div>
+                  )}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  <div>Vida: {enemy.maxHealth}</div>
-                  <div>Força: {enemy.stats.strength}</div>
-                  <div>Recompensa: {enemy.rewards.experience} exp</div>
+
+                {/* Informações do Inimigo */}
+                <div className="p-4 bg-gray-800">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xl font-bold text-white">{enemy.name}</h3>
+                    <div className="flex items-center gap-1 text-gray-300 text-sm">
+                      <span>Lvl.</span>
+                      <span className="font-semibold text-white">{enemy.level}</span>
+                    </div>
+                  </div>
+
+                  {/* Stats */}
+                  <div className="space-y-2 mb-4 text-sm">
+                    <div className="flex items-center justify-between text-gray-300">
+                      <span>Vida:</span>
+                      <span className="text-white font-semibold">{enemy.maxHealth}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-300">
+                      <span>Força:</span>
+                      <span className="text-white font-semibold">{enemy.stats.strength}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-300">
+                      <span>Recompensa:</span>
+                      <span className="text-yellow-400 font-semibold">{enemy.rewards.experience} exp</span>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-300">
+                      <span>Ouro:</span>
+                      <span className="text-yellow-400 font-semibold">{enemy.rewards.gold} 🪙</span>
+                    </div>
+                  </div>
+
+                  {/* Botão de Lutar */}
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startBattle(enemy);
+                    }}
+                    className="w-full"
+                    size="sm"
+                    disabled={character.health <= 0}
+                  >
+                    {character.health <= 0 ? 'Você está morto' : 'Lutar'}
+                  </Button>
                 </div>
-                <Button
-                  onClick={() => startBattle(enemy)}
-                  className="w-full"
-                  size="sm"
-                  disabled={character.health <= 0}
-                >
-                  Lutar
-                </Button>
               </div>
             ))}
           </div>
@@ -168,32 +238,17 @@ export default function CombatPage() {
             <Card title="Batalha">
               <div className="space-y-6">
                 {/* Player */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-semibold text-gray-900 dark:text-white">Você</h3>
-                    <Badge>Nv. {character.level}</Badge>
-                  </div>
-                  <ProgressBar
-                    current={battle.playerHealth}
-                    max={character.maxHealth}
-                    label="Vida"
-                    color="red"
-                  />
-                </div>
+                <Fighter
+                  character={character}
+                  currentHealth={battle.playerHealth}
+                  level={character.level}
+                />
 
                 {/* Enemy */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-semibold text-gray-900 dark:text-white">{battle.enemy.name}</h3>
-                    <Badge variant="danger">Nv. {battle.enemy.level}</Badge>
-                  </div>
-                  <ProgressBar
-                    current={battle.enemyHealth}
-                    max={battle.enemy.maxHealth}
-                    label="Vida"
-                    color="red"
-                  />
-                </div>
+                <Monster
+                  enemy={battle.enemy}
+                  currentHealth={battle.enemyHealth}
+                />
 
                 {/* Actions */}
                 {battle.status === 'active' && battle.turn === 'player' && (
@@ -224,15 +279,7 @@ export default function CombatPage() {
 
           {/* Battle Log */}
           <div>
-            <Card title="Log da Batalha">
-              <div className="space-y-2 max-h-96 overflow-y-auto">
-                {battleLog.map((log, idx) => (
-                  <div key={idx} className="text-sm text-gray-700 dark:text-gray-300">
-                    {log}
-                  </div>
-                ))}
-              </div>
-            </Card>
+            <BattleLog logs={battleLog} />
           </div>
         </div>
       )}

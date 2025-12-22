@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navigation } from "@/components/layout/Navigation";
+import { Navigation } from "@/components/layouts/Navigation";
 
 export const metadata: Metadata = {
   title: "RPG Browser",

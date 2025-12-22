@@ -4,10 +4,10 @@ import React, { useState, useMemo } from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
 import { useInventory } from '@/hooks/useInventory';
 import { getMarketListings, getMarketListingsByItemType } from '@/data/market';
-import { Card } from '@/components/ui/Card';
-import { MarketItemGroup } from '@/components/game/MarketItemGroup';
-import { Modal } from '@/components/ui/Modal';
-import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/layouts/Card';
+import { MarketItemGroup } from '@/components/market/MarketItemGroup';
+import { Modal } from '@/components/layouts/Modal';
+import { Button } from '@/components/layouts/Button';
 import { MarketListing } from '@/types';
 import { formatNumber } from '@/lib/utils';
 
@@ -21,7 +21,7 @@ interface GroupedListing {
 }
 
 export default function MarketPage() {
-  const { character, setCharacter } = useCharacter();
+  const { character, removeGold } = useCharacter();
   const { addItem } = useInventory();
   const [filter, setFilter] = useState<FilterType>('all');
   const [sort, setSort] = useState<SortType>('price-asc');
@@ -101,10 +101,7 @@ export default function MarketPage() {
 
     if (playerGold >= totalPrice) {
       // Deduct gold
-      setCharacter({
-        ...character,
-        gold: (character.gold || 0) - totalPrice,
-      });
+      removeGold(totalPrice);
 
       // Add item to inventory
       addItem(selectedListing.item, selectedListing.quantity);

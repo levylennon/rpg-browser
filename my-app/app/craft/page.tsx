@@ -3,14 +3,14 @@
 import React, { useState } from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
 import { useInventory } from '@/hooks/useInventory';
-import { mockRecipes, getRecipesByProfession } from '@/data/recipes';
+import { getRecipesByProfession, defaultRecipes, initRecipesCache } from '@/data/recipes';
 import { professions } from '@/data/professions';
-import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Card } from '@/components/layouts/Card';
+import { Button } from '@/components/layouts/Button';
+import { Badge } from '@/components/layouts/Badge';
+import { Modal } from '@/components/layouts/Modal';
 import { CraftRecipe } from '@/types';
-import { getItemById } from '@/data/items';
+import { getItemById, getItemByIdAsync, initItemsCache } from '@/data/items';
 import { formatTime } from '@/lib/utils';
 
 export default function CraftPage() {
@@ -20,9 +20,18 @@ export default function CraftPage() {
   const [selectedRecipe, setSelectedRecipe] = useState<CraftRecipe | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [crafting, setCrafting] = useState(false);
+  const [recipes, setRecipes] = useState<CraftRecipe[]>(defaultRecipes);
+
+  // Carregar receitas e itens da API
+  React.useEffect(() => {
+    initRecipesCache().then(setRecipes).catch(() => {
+      setRecipes(defaultRecipes);
+    });
+    initItemsCache();
+  }, []);
 
   const availableRecipes = selectedProfession
-    ? getRecipesByProfession(selectedProfession as any)
+    ? recipes.filter(r => r.profession === selectedProfession)
     : [];
 
   const canCraft = (recipe: CraftRecipe): boolean => {
@@ -45,8 +54,11 @@ export default function CraftPage() {
     // Simular tempo de craft
     await new Promise(resolve => setTimeout(resolve, recipe.time * 100));
 
-    // Adicionar item resultante
-    addItem(recipe.resultItem, 1);
+    // Adicionar item resultante (buscar pelo resultItemId se resultItem não estiver disponível)
+    const resultItem = (recipe as any).resultItem || await getItemByIdAsync(recipe.resultItemId);
+    if (resultItem) {
+      addItem(resultItem, 1);
+    }
 
     // Adicionar experiência
     addProfessionExperience(recipe.profession, recipe.experience);
@@ -112,7 +124,7 @@ export default function CraftPage() {
                     </div>
 
                     <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                      {recipe.resultItem.description}
+                      {(recipe as any).resultItem?.description || getItemById(recipe.resultItemId)?.description || 'Item resultante'}
                     </div>
 
                     <div className="mb-4">

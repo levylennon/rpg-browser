@@ -2,12 +2,12 @@
 
 import React, { useState } from 'react';
 import { useCharacter } from '@/hooks/useCharacter';
-import { CharacterDisplay } from '@/components/game/CharacterDisplay';
-import { CharacterInfo } from '@/components/game/CharacterInfo';
-import { Modal } from '@/components/ui/Modal';
+import { CharacterDisplay } from '@/components/layouts/CharacterDisplay';
+import { CharacterInfo } from '@/components/layouts/CharacterInfo';
+import { Modal } from '@/components/layouts/Modal';
 import { useInventory } from '@/hooks/useInventory';
 import { getItemsByType } from '@/data/items';
-import { ItemCard } from '@/components/game/ItemCard';
+import { ItemCard } from '@/components/layouts/ItemCard';
 
 export default function EquipmentPage() {
   const { character, getTotalStats, unequipItem, equipItem } = useCharacter();

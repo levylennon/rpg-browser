@@ -2,13 +2,13 @@
 
 import React, { useState, useMemo } from 'react';
 import { useInventory } from '@/hooks/useInventory';
-import { Card } from '@/components/ui/Card';
-import { Modal } from '@/components/ui/Modal';
-import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/layouts/Card';
+import { Modal } from '@/components/layouts/Modal';
+import { Button } from '@/components/layouts/Button';
 import { useCharacter } from '@/hooks/useCharacter';
 import { InventoryItem, Item } from '@/types';
-import { InventorySlot } from '@/components/game/InventorySlot';
-import { getRecipesUsingItem } from '@/lib/recipeUtils';
+import { InventorySlot } from '@/components/layouts/InventorySlot';
+import { getRecipesUsingItem, initRecipesCacheForUtils } from '@/lib/recipeUtils';
 import { mockRecipes } from '@/data/recipes';
 import { getItemById } from '@/data/items';
 import { formatTime } from '@/lib/utils';
@@ -221,7 +221,7 @@ export default function InventoryPage() {
                       <div>
                         <h4 className="font-semibold text-white">{recipe.name}</h4>
                         <p className="text-xs text-gray-400 mt-1">
-                          {recipe.resultItem.description}
+                          {(recipe as any).resultItem?.description || getItemById(recipe.resultItemId)?.description || 'Item resultante'}
                         </p>
                       </div>
                       <div className="text-xs text-lime-400">

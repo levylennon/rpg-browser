@@ -1,214 +1,56 @@
 import { Item, Rarity } from '@/types';
+import { loadAdminData, ADMIN_STORAGE_KEYS } from '@/lib/adminStorage';
 
-export const mockItems: Item[] = [
-  // Weapons
-  {
-    id: 'sword-wood',
-    name: 'Espada de Madeira',
-    description: 'Uma espada simples feita de madeira',
-    type: 'weapon',
-    rarity: 'common',
-    level: 1,
-    stats: { strength: 5 },
-    sellPrice: 10,
-    buyPrice: 50,
-    stackable: false,
-  },
-  {
-    id: 'sword-iron',
-    name: 'Espada de Ferro',
-    description: 'Uma espada resistente de ferro',
-    type: 'weapon',
-    rarity: 'uncommon',
-    level: 5,
-    stats: { strength: 15, agility: 3 },
-    sellPrice: 50,
-    buyPrice: 200,
-    stackable: false,
-  },
-  {
-    id: 'staff-wood',
-    name: 'Cajado de Madeira',
-    description: 'Um cajado básico para magos',
-    type: 'weapon',
-    rarity: 'common',
-    level: 1,
-    stats: { intelligence: 5 },
-    sellPrice: 10,
-    buyPrice: 50,
-    stackable: false,
-  },
-  {
-    id: 'bow-wood',
-    name: 'Arco de Madeira',
-    description: 'Um arco simples para arqueiros',
-    type: 'weapon',
-    rarity: 'common',
-    level: 1,
-    stats: { agility: 5, chance: 3 },
-    sellPrice: 10,
-    buyPrice: 50,
-    stackable: false,
-  },
-  // Armor
-  {
-    id: 'helmet-leather',
-    name: 'Capacete de Couro',
-    description: 'Proteção básica para a cabeça',
-    type: 'helmet',
-    rarity: 'common',
-    level: 1,
-    stats: { vitality: 3 },
-    sellPrice: 8,
-    buyPrice: 40,
-    stackable: false,
-  },
-  {
-    id: 'chestplate-leather',
-    name: 'Peitoral de Couro',
-    description: 'Armadura básica de couro',
-    type: 'chestplate',
-    rarity: 'common',
-    level: 1,
-    stats: { vitality: 5 },
-    sellPrice: 15,
-    buyPrice: 75,
-    stackable: false,
-  },
-  {
-    id: 'leggings-leather',
-    name: 'Calças de Couro',
-    description: 'Calças de couro resistentes',
-    type: 'leggings',
-    rarity: 'common',
-    level: 1,
-    stats: { vitality: 3, agility: 2 },
-    sellPrice: 12,
-    buyPrice: 60,
-    stackable: false,
-  },
-  {
-    id: 'boots-leather',
-    name: 'Botas de Couro',
-    description: 'Botas confortáveis de couro',
-    type: 'boots',
-    rarity: 'common',
-    level: 1,
-    stats: { agility: 3 },
-    sellPrice: 8,
-    buyPrice: 40,
-    stackable: false,
-  },
-  // Accessories
-  {
-    id: 'ring-copper',
-    name: 'Anel de Cobre',
-    description: 'Um anel simples de cobre',
-    type: 'ring',
-    rarity: 'common',
-    level: 1,
-    stats: { wisdom: 2, chance: 2 },
-    sellPrice: 20,
-    buyPrice: 100,
-    stackable: false,
-  },
-  {
-    id: 'amulet-wood',
-    name: 'Amuleto de Madeira',
-    description: 'Um amuleto básico',
-    type: 'amulet',
-    rarity: 'common',
-    level: 1,
-    stats: { wisdom: 3 },
-    sellPrice: 25,
-    buyPrice: 125,
-    stackable: false,
-  },
-  // Resources
-  {
-    id: 'wood',
-    name: 'Madeira',
-    description: 'Madeira básica para crafting',
-    type: 'resource',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 1,
-    buyPrice: 5,
-    stackable: true,
-    maxStack: 999,
-  },
-  {
-    id: 'iron-ore',
-    name: 'Minério de Ferro',
-    description: 'Minério de ferro bruto',
-    type: 'resource',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 2,
-    buyPrice: 10,
-    stackable: true,
-    maxStack: 999,
-  },
-  {
-    id: 'leather',
-    name: 'Couro',
-    description: 'Couro de animal',
-    type: 'resource',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 1,
-    buyPrice: 5,
-    stackable: true,
-    maxStack: 999,
-  },
-  {
-    id: 'herb',
-    name: 'Erva',
-    description: 'Erva medicinal',
-    type: 'resource',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 1,
-    buyPrice: 5,
-    stackable: true,
-    maxStack: 999,
-  },
-  // Consumables
-  {
-    id: 'potion-health',
-    name: 'Poção de Vida',
-    description: 'Restaura 50 de vida',
-    type: 'consumable',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 5,
-    buyPrice: 25,
-    stackable: true,
-    maxStack: 99,
-  },
-  {
-    id: 'potion-energy',
-    name: 'Poção de Energia',
-    description: 'Restaura 30 de energia',
-    type: 'consumable',
-    rarity: 'common',
-    level: 1,
-    sellPrice: 5,
-    buyPrice: 25,
-    stackable: true,
-    maxStack: 99,
-  },
-];
 
+// Carregar itens da API ou usar padrão
+export const getMockItems = async (): Promise<Item[]> => {
+  if (typeof window === 'undefined') return [] as Item[];
+  
+  try {
+    const response = await fetch('/api/items');
+    if (response.ok) {
+      return await response.json();
+    }
+  } catch (error) {
+    console.warn('Erro ao buscar itens da API, usando dados padrão:', error);
+  }
+  
+  // Fallback para localStorage se API falhar
+  return [] as Item[];
+};
+
+export const mockItems = [] as Item[]; // Para compatibilidade
+
+// Cache de itens
+let itemsCache: Item[] | null = null;
+
+// Inicializar cache
+export const initItemsCache = async () => {
+  if (!itemsCache) {
+    itemsCache = await getMockItems();
+  }
+  return itemsCache;
+};
+
+// Versão síncrona (usa cache)
 export const getItemById = (id: string): Item | undefined => {
-  return mockItems.find(item => item.id === id);
+  return itemsCache?.find(item => item.id === id);
+};
+
+// Versão assíncrona (atualiza cache e retorna)
+export const getItemByIdAsync = async (id: string): Promise<Item | undefined> => {
+  const items = await getMockItems();
+  itemsCache = items;
+  return items.find(item => item.id === id);
 };
 
 export const getItemsByType = (type: Item['type']): Item[] => {
-  return mockItems.filter(item => item.type === type);
+  const items = itemsCache || [] as Item[];
+  return items.filter(item => item.type === type);
 };
 
 export const getItemsByRarity = (rarity: Rarity): Item[] => {
-  return mockItems.filter(item => item.rarity === rarity);
+  const items = itemsCache || [] as Item[];
+  return items.filter(item => item.rarity === rarity);
 };
 

@@ -3,11 +3,53 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Inventory, InventoryItem, Item } from '@/types';
 import { getItemById } from '@/data/items';
+import { saveToStorage, loadFromStorage, STORAGE_KEYS } from '@/lib/storage';
 
 const initialInventory: Inventory = {
   items: [],
   maxSlots: 30,
 };
+
+// Tipo para salvar no localStorage (apenas IDs)
+interface InventoryItemStorage {
+  itemId: string;
+  quantity: number;
+}
+
+interface InventoryStorage {
+  items: InventoryItemStorage[];
+  maxSlots: number;
+}
+
+// Converter Inventory para formato de storage
+function inventoryToStorage(inventory: Inventory): InventoryStorage {
+  return {
+    items: inventory.items.map(invItem => ({
+      itemId: invItem.item.id,
+      quantity: invItem.quantity,
+    })),
+    maxSlots: inventory.maxSlots,
+  };
+}
+
+// Converter storage para Inventory
+function storageToInventory(storage: InventoryStorage): Inventory {
+  const items: InventoryItem[] = [];
+  
+  storage.items.forEach(({ itemId, quantity }) => {
+    const item = getItemById(itemId);
+    if (item) {
+      items.push({ item, quantity });
+    } else {
+      console.warn(`Item não encontrado: ${itemId}`);
+    }
+  });
+
+  return {
+    items,
+    maxSlots: storage.maxSlots,
+  };
+}
 
 export function useInventory() {
   const [inventory, setInventory] = useState<Inventory>(initialInventory);
@@ -40,12 +82,13 @@ export function useInventory() {
   useEffect(() => {
     if (isInitialized) return;
 
-    const saved = localStorage.getItem('rpg-inventory');
+    const saved = loadFromStorage<InventoryStorage>(STORAGE_KEYS.INVENTORY);
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        if (parsed.items && parsed.items.length > 0) {
-          setInventory(parsed);
+        const loadedInventory = storageToInventory(saved);
+        // Só usar dados salvos se tiver itens válidos
+        if (loadedInventory.items.length > 0) {
+          setInventory(loadedInventory);
         } else {
           initializeStarterItems();
         }
@@ -62,8 +105,11 @@ export function useInventory() {
 
   // Salvar no localStorage sempre que o inventário mudar
   useEffect(() => {
-    localStorage.setItem('rpg-inventory', JSON.stringify(inventory));
-  }, [inventory]);
+    if (!isInitialized) return;
+    
+    const storageData = inventoryToStorage(inventory);
+    saveToStorage(STORAGE_KEYS.INVENTORY, storageData);
+  }, [inventory, isInitialized]);
 
   // Adicionar item ao inventário
   const addItem = useCallback((item: Item, quantity: number = 1) => {
@@ -156,4 +202,3 @@ export function useInventory() {
     clearInventory,
   };
 }
-

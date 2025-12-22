@@ -1,29 +1,116 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Character, Item, InventoryItem, Stats } from '@/types';
+import { Character, Item, Stats } from '@/types';
 import { initialCharacter } from '@/data/initialCharacter';
 import { getItemById } from '@/data/items';
+import { saveToStorage, loadFromStorage, STORAGE_KEYS } from '@/lib/storage';
+
+// Tipos para salvar no localStorage (apenas IDs dos itens)
+interface CharacterStorage {
+  id: string;
+  name: string;
+  level: number;
+  experience: number;
+  experienceToNext: number;
+  stats: Stats;
+  health: number;
+  maxHealth: number;
+  energy: number;
+  maxEnergy: number;
+  class: Character['class'];
+  equippedItems: Record<string, string | undefined>; // IDs dos itens
+  professionLevels: Record<string, number>;
+  professionExperience: Record<string, number>;
+  gold?: number;
+}
+
+// Converter Character para formato de storage
+function characterToStorage(character: Character): CharacterStorage {
+  const equippedItems: Record<string, string | undefined> = {};
+  Object.entries(character.equippedItems).forEach(([slot, item]) => {
+    equippedItems[slot] = item?.id;
+  });
+
+  return {
+    id: character.id,
+    name: character.name,
+    level: character.level,
+    experience: character.experience,
+    experienceToNext: character.experienceToNext,
+    stats: character.stats,
+    health: character.health,
+    maxHealth: character.maxHealth,
+    energy: character.energy,
+    maxEnergy: character.maxEnergy,
+    class: character.class,
+    equippedItems,
+    professionLevels: character.professionLevels,
+    professionExperience: character.professionExperience,
+    gold: character.gold,
+  };
+}
+
+// Converter storage para Character
+function storageToCharacter(storage: CharacterStorage): Character {
+  const equippedItems: Character['equippedItems'] = {};
+  Object.entries(storage.equippedItems).forEach(([slot, itemId]) => {
+    if (itemId) {
+      const item = getItemById(itemId);
+      if (item) {
+        equippedItems[slot as keyof Character['equippedItems']] = item;
+      }
+    }
+  });
+
+  return {
+    id: storage.id,
+    name: storage.name,
+    level: storage.level,
+    experience: storage.experience,
+    experienceToNext: storage.experienceToNext,
+    stats: storage.stats,
+    health: storage.health,
+    maxHealth: storage.maxHealth,
+    energy: storage.energy,
+    maxEnergy: storage.maxEnergy,
+    class: storage.class,
+    equippedItems,
+    professionLevels: storage.professionLevels as Character['professionLevels'],
+    professionExperience: storage.professionExperience as Character['professionExperience'],
+    gold: storage.gold,
+  };
+}
 
 export function useCharacter() {
   const [character, setCharacter] = useState<Character>(initialCharacter);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Carregar do localStorage ao montar
   useEffect(() => {
-    const saved = localStorage.getItem('rpg-character');
+    if (isInitialized) return;
+
+    const saved = loadFromStorage<CharacterStorage>(STORAGE_KEYS.CHARACTER);
     if (saved) {
       try {
-        setCharacter(JSON.parse(saved));
+        const loadedCharacter = storageToCharacter(saved);
+        setCharacter(loadedCharacter);
       } catch (error) {
         console.error('Erro ao carregar personagem:', error);
+        // Usar personagem inicial se houver erro
+        setCharacter(initialCharacter);
       }
     }
-  }, []);
+    setIsInitialized(true);
+  }, [isInitialized]);
 
   // Salvar no localStorage sempre que o personagem mudar
   useEffect(() => {
-    localStorage.setItem('rpg-character', JSON.stringify(character));
-  }, [character]);
+    if (!isInitialized) return;
+    
+    const storageData = characterToStorage(character);
+    saveToStorage(STORAGE_KEYS.CHARACTER, storageData);
+  }, [character, isInitialized]);
 
   // Calcular stats totais (base + equipamentos)
   const getTotalStats = useCallback((): Stats => {
@@ -49,10 +136,33 @@ export function useCharacter() {
       let expToNext = prev.experienceToNext;
 
       // Verificar level up
+      let updatedStats = { ...prev.stats };
+      let updatedMaxHealth = prev.maxHealth;
+      let updatedMaxEnergy = prev.maxEnergy;
+      let updatedHealth = prev.health;
+      let updatedEnergy = prev.energy;
+
       while (newExp >= expToNext) {
         newExp -= expToNext;
         newLevel += 1;
         expToNext = Math.floor(expToNext * 1.5);
+        
+        // Aumentar stats base ao subir de nível
+        const statIncrease = 2;
+        updatedStats = {
+          strength: updatedStats.strength + statIncrease,
+          intelligence: updatedStats.intelligence + statIncrease,
+          agility: updatedStats.agility + statIncrease,
+          wisdom: updatedStats.wisdom + statIncrease,
+          vitality: updatedStats.vitality + statIncrease,
+          chance: updatedStats.chance + statIncrease,
+        };
+        
+        // Aumentar vida e energia máximas
+        updatedMaxHealth += 10;
+        updatedMaxEnergy += 5;
+        updatedHealth = updatedMaxHealth; // Restaurar vida ao subir de nível
+        updatedEnergy = updatedMaxEnergy; // Restaurar energia ao subir de nível
       }
 
       return {
@@ -60,6 +170,11 @@ export function useCharacter() {
         level: newLevel,
         experience: newExp,
         experienceToNext: expToNext,
+        stats: updatedStats,
+        maxHealth: updatedMaxHealth,
+        maxEnergy: updatedMaxEnergy,
+        health: updatedHealth,
+        energy: updatedEnergy,
       };
     });
   }, []);
@@ -72,10 +187,13 @@ export function useCharacter() {
       
       let newExp = currentExp + amount;
       let newLevel = currentLevel;
-      const expToNext = currentLevel * 50; // 50 exp por level
 
-      if (newExp >= expToNext) {
-        newExp = 0;
+      // Verificar level up de profissão
+      while (true) {
+        const expToNext = newLevel * 50; // 50 exp por level
+        if (newExp < expToNext) break;
+        
+        newExp -= expToNext;
         newLevel += 1;
       }
 
@@ -164,6 +282,22 @@ export function useCharacter() {
     }));
   }, []);
 
+  // Adicionar moedas
+  const addGold = useCallback((amount: number) => {
+    setCharacter(prev => ({
+      ...prev,
+      gold: (prev.gold || 0) + amount,
+    }));
+  }, []);
+
+  // Remover moedas
+  const removeGold = useCallback((amount: number) => {
+    setCharacter(prev => ({
+      ...prev,
+      gold: Math.max(0, (prev.gold || 0) - amount),
+    }));
+  }, []);
+
   return {
     character,
     setCharacter,
@@ -176,6 +310,7 @@ export function useCharacter() {
     takeDamage,
     heal,
     restoreEnergy,
+    addGold,
+    removeGold,
   };
 }
-

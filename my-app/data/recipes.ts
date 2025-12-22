@@ -1,14 +1,14 @@
 import { CraftRecipe } from '@/types';
-import { getItemById } from './items';
+import { loadAdminData, ADMIN_STORAGE_KEYS } from '@/lib/adminStorage';
 
-export const mockRecipes: CraftRecipe[] = [
+export const defaultRecipes: CraftRecipe[] = [
   // Alchemist Recipes
   {
     id: 'recipe-potion-health',
     name: 'Poção de Vida',
     profession: 'alchemist',
     professionLevel: 1,
-    resultItem: getItemById('potion-health')!,
+    resultItemId: 'potion-health',
     ingredients: [
       { itemId: 'herb', quantity: 2 },
     ],
@@ -20,7 +20,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Poção de Energia',
     profession: 'alchemist',
     professionLevel: 2,
-    resultItem: getItemById('potion-energy')!,
+    resultItemId: 'potion-energy',
     ingredients: [
       { itemId: 'herb', quantity: 3 },
     ],
@@ -33,7 +33,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Espada de Ferro',
     profession: 'blacksmith',
     professionLevel: 5,
-    resultItem: getItemById('sword-iron')!,
+    resultItemId: 'sword-iron',
     ingredients: [
       { itemId: 'iron-ore', quantity: 5 },
       { itemId: 'wood', quantity: 2 },
@@ -47,7 +47,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Capacete de Couro',
     profession: 'tailor',
     professionLevel: 1,
-    resultItem: getItemById('helmet-leather')!,
+    resultItemId: 'helmet-leather',
     ingredients: [
       { itemId: 'leather', quantity: 3 },
     ],
@@ -59,7 +59,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Peitoral de Couro',
     profession: 'tailor',
     professionLevel: 2,
-    resultItem: getItemById('chestplate-leather')!,
+    resultItemId: 'chestplate-leather',
     ingredients: [
       { itemId: 'leather', quantity: 5 },
     ],
@@ -71,7 +71,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Calças de Couro',
     profession: 'tailor',
     professionLevel: 2,
-    resultItem: getItemById('leggings-leather')!,
+    resultItemId: 'leggings-leather',
     ingredients: [
       { itemId: 'leather', quantity: 4 },
     ],
@@ -83,7 +83,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Botas de Couro',
     profession: 'tailor',
     professionLevel: 1,
-    resultItem: getItemById('boots-leather')!,
+    resultItemId: 'boots-leather',
     ingredients: [
       { itemId: 'leather', quantity: 2 },
     ],
@@ -96,7 +96,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Espada de Madeira',
     profession: 'carpenter',
     professionLevel: 1,
-    resultItem: getItemById('sword-wood')!,
+    resultItemId: 'sword-wood',
     ingredients: [
       { itemId: 'wood', quantity: 3 },
     ],
@@ -108,7 +108,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Cajado de Madeira',
     profession: 'carpenter',
     professionLevel: 1,
-    resultItem: getItemById('staff-wood')!,
+    resultItemId: 'staff-wood',
     ingredients: [
       { itemId: 'wood', quantity: 3 },
     ],
@@ -120,7 +120,7 @@ export const mockRecipes: CraftRecipe[] = [
     name: 'Arco de Madeira',
     profession: 'carpenter',
     professionLevel: 1,
-    resultItem: getItemById('bow-wood')!,
+    resultItemId: 'bow-wood',
     ingredients: [
       { itemId: 'wood', quantity: 4 },
     ],
@@ -129,11 +129,43 @@ export const mockRecipes: CraftRecipe[] = [
   },
 ];
 
+// Carregar receitas da API ou usar padrão
+export const getMockRecipes = async (): Promise<CraftRecipe[]> => {
+  if (typeof window === 'undefined') return defaultRecipes;
+  
+  try {
+    const response = await fetch('/api/recipes');
+    if (response.ok) {
+      const data = await response.json();
+      return data.length > 0 ? data : defaultRecipes;
+    }
+  } catch (error) {
+    console.warn('Erro ao buscar receitas da API, usando dados padrão:', error);
+  }
+  
+  // Fallback para localStorage se API falhar
+  return loadAdminData<CraftRecipe>(ADMIN_STORAGE_KEYS.RECIPES, defaultRecipes);
+};
+
+export const mockRecipes = defaultRecipes; // Para compatibilidade
+
+// Cache de receitas
+let recipesCache: CraftRecipe[] | null = null;
+
+export const initRecipesCache = async () => {
+  if (!recipesCache) {
+    recipesCache = await getMockRecipes();
+  }
+  return recipesCache;
+};
+
 export const getRecipesByProfession = (profession: CraftRecipe['profession']): CraftRecipe[] => {
-  return mockRecipes.filter(recipe => recipe.profession === profession);
+  const recipes = recipesCache || defaultRecipes;
+  return recipes.filter(recipe => recipe.profession === profession);
 };
 
 export const getRecipeById = (id: string): CraftRecipe | undefined => {
-  return mockRecipes.find(recipe => recipe.id === id);
+  const recipes = recipesCache || defaultRecipes;
+  return recipes.find(recipe => recipe.id === id);
 };
 
