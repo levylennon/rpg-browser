@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Profession, ProfessionType } from '@/types';
+import { Profession } from '@/types';
 import { Card } from '@/components/layouts/Card';
 import { Button } from '@/components/layouts/Button';
 import { Modal } from '@/components/layouts/Modal';
@@ -71,7 +71,7 @@ export const ProfessionManager: React.FC = () => {
 
     try {
       if (editingProfession) {
-        const professionId = (editingProfession as any)._id || editingProfession.id;
+        const professionId = (editingProfession as any)._id || editingProfession._id;
         await updateProfession(professionId, newProfession);
       } else {
         await createProfession(newProfession);
@@ -86,7 +86,7 @@ export const ProfessionManager: React.FC = () => {
   const handleDelete = async (profession: any) => {
     if (confirm('Tem certeza que deseja excluir esta profissão?')) {
       try {
-        const professionId = profession._id || profession.id;
+        const professionId = profession._id || profession._id;
         await deleteProfession(professionId);
         await loadProfessions();
       } catch (error: any) {
@@ -106,7 +106,7 @@ export const ProfessionManager: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {professions.map((profession) => (
-          <Card key={(profession as any)._id || profession.id}>
+          <Card key={(profession as any)._id || profession._id}>
             <div className="flex items-start justify-between mb-2">
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-white text-lg flex items-center gap-2">
@@ -127,7 +127,7 @@ export const ProfessionManager: React.FC = () => {
                 </p>
                 <div className="mt-2">
                   <span className="text-xs text-gray-500 dark:text-gray-500">
-                    ID: {profession.id}
+                    ID: {profession._id}
                   </span>
                 </div>
               </div>

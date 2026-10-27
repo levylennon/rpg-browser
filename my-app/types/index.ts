@@ -24,8 +24,8 @@ export interface Character {
   maxEnergy: number;
   class: CharacterClass;
   equippedItems: EquippedItems;
-  professionLevels: Record<ProfessionType, number>;
-  professionExperience: Record<ProfessionType, number>;
+  professionLevels: Record<string, number>;
+  professionExperience: Record<string, number>;
   gold?: number;
 }
 
@@ -96,8 +96,6 @@ export interface Inventory {
   maxSlots: number;
 }
 
-export type ProfessionType = 'alchemist' | 'blacksmith' | 'jeweler' | 'tailor' | 'carpenter' | 'farmer';
-
 export interface Profession {
   _id: string;
   name: string;
@@ -108,7 +106,7 @@ export interface Profession {
 export interface CraftRecipe {
   id: string;
   name: string;
-  profession: ProfessionType;
+  profession: string;
   professionLevel: number;
   resultItemId: string; // ID do item resultante
   ingredients: CraftIngredient[];

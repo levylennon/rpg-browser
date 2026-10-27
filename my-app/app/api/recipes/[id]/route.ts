@@ -9,8 +9,17 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const { id } = await params;
+
+    if(!id) {
+      return NextResponse.json(
+        { error: 'ID da receita não fornecido' },
+        { status: 400 }
+      );
+    }
+
     await connectDB();
-    const recipe = await Recipe.findById(params.id);
+    const recipe = await Recipe.findById(id);
     
     if (!recipe) {
       return NextResponse.json(
@@ -51,12 +60,17 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const { id } = await params;
+
+    if(!id) {
+      return NextResponse.json(
+        { error: 'ID da receita não fornecido' },
+        { status: 400 }
+      );
+    }
+
     await connectDB();
     const body = await request.json();
-    
-    // Remover id e _id do body se existirem
-    delete body.id;
-    delete body._id;
     
     // Se resultItem foi enviado, converter para resultItemId
     if (body.resultItem) {
@@ -86,10 +100,15 @@ export async function PUT(
       
       // Atualizar resultItemId para o _id do item encontrado
       body.resultItemId = resultItem._id.toString();
+      
+      // Gerar nome automaticamente se não fornecido
+      if (!body.name) {
+        body.name = `Receita: ${resultItem.name}`;
+      }
     }
 
     const recipe = await Recipe.findByIdAndUpdate(
-      params.id,
+      id,
       body,
       { new: true, runValidators: true }
     );

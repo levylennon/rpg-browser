@@ -80,6 +80,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Gerar nome automaticamente se não fornecido
+    if (!body.name && resultItem) {
+      body.name = `Receita: ${resultItem.name}`;
+    }
+
     const recipeData = {
       ...body,
       resultItemId: resultItem?._id?.toString() || resultItemId,

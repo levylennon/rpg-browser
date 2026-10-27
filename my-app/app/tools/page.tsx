@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/layouts/Card';
 import { Button } from '@/components/layouts/Button';
 import { EnemyManager } from '@/components/tools/EnemyManager';
@@ -12,7 +13,15 @@ import { ResourceManager } from '@/components/tools/ResourceManager';
 type TabType = 'enemies' | 'items' | 'recipes' | 'professions' | 'resources';
 
 export default function ToolsPage() {
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabType>('enemies');
+
+  useEffect(() => {
+    const tab = searchParams?.get('tab') as TabType;
+    if (tab && ['enemies', 'items', 'recipes', 'professions', 'resources'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   const tabs = [
     { id: 'enemies' as TabType, label: 'Monstros', icon: '👹' },

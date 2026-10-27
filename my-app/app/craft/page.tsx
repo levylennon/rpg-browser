@@ -21,6 +21,8 @@ export default function CraftPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [crafting, setCrafting] = useState(false);
   const [recipes, setRecipes] = useState<CraftRecipe[]>(defaultRecipes);
+  const [levelFilter, setLevelFilter] = useState<'all' | 'myLevel'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Carregar receitas e itens da API
   React.useEffect(() => {
@@ -30,9 +32,28 @@ export default function CraftPage() {
     initItemsCache();
   }, []);
 
-  const availableRecipes = selectedProfession
-    ? recipes.filter(r => r.profession === selectedProfession)
-    : [];
+  const availableRecipes = React.useMemo(() => {
+    if (!selectedProfession) return [];
+    
+    let filtered = recipes.filter(r => r.profession === selectedProfession);
+    
+    // Filtro por nível de profissão
+    if (levelFilter === 'myLevel') {
+      const playerLevel = character.professionLevels[selectedProfession as any];
+      filtered = filtered.filter(r => r.professionLevel <= playerLevel);
+    }
+    
+    // Filtro por nome
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase().trim();
+      filtered = filtered.filter(r => 
+        r.name.toLowerCase().includes(query) ||
+        (getItemById(r.resultItemId)?.name || '').toLowerCase().includes(query)
+      );
+    }
+    
+    return filtered;
+  }, [selectedProfession, recipes, levelFilter, searchQuery, character.professionLevels]);
 
   const canCraft = (recipe: CraftRecipe): boolean => {
     if (character.professionLevels[recipe.profession] < recipe.professionLevel) {
@@ -101,9 +122,49 @@ export default function CraftPage() {
       {/* Recipes */}
       {selectedProfession && (
         <Card title={`Receitas - ${professions.find(p => p.id === selectedProfession)?.name}`}>
+          {/* Filtros */}
+          <div className="mb-6 space-y-4">
+            {/* Input de busca */}
+            <div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar receitas por nome..."
+                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-transparent"
+              />
+            </div>
+            
+            {/* Filtro de nível */}
+            <div className="flex gap-2">
+              <button
+                onClick={() => setLevelFilter('all')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  levelFilter === 'all'
+                    ? 'bg-lime-500 text-gray-900 font-semibold'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                }`}
+              >
+                Todas
+              </button>
+              <button
+                onClick={() => setLevelFilter('myLevel')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  levelFilter === 'myLevel'
+                    ? 'bg-lime-500 text-gray-900 font-semibold'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                }`}
+              >
+                Apenas Receitas do meu nível de profissão
+              </button>
+            </div>
+          </div>
+
           {availableRecipes.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400 text-center py-8">
-              Nenhuma receita disponível para esta profissão
+              {searchQuery.trim() || levelFilter === 'myLevel'
+                ? 'Nenhuma receita encontrada com os filtros aplicados'
+                : 'Nenhuma receita disponível para esta profissão'}
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
